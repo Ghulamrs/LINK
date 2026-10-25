@@ -12,6 +12,7 @@
 		017F01FEC246759EE119EE36 /* src/image.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9692EF8726C77664D57958E1 /* src/image.cpp */; };
 		54C2BEC26033E6A1047F64F2 /* src/layout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 88409138A0854A37F7B4B8D1 /* src/layout.cpp */; };
 		53B66FF881CC49D90954D3B9 /* src/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 204477B5D2A8F31975F5396B /* src/main.cpp */; };
+		B7B951C4F2F6C26375E2DF3B /* src/pdb.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ADDCD7FE32B2025366A24A1B /* src/pdb.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -20,6 +21,7 @@
 		9692EF8726C77664D57958E1 /* src/image.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/image.cpp; sourceTree = "<group>"; };
 		88409138A0854A37F7B4B8D1 /* src/layout.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/layout.cpp; sourceTree = "<group>"; };
 		204477B5D2A8F31975F5396B /* src/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/main.cpp; sourceTree = "<group>"; };
+		ADDCD7FE32B2025366A24A1B /* src/pdb.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/pdb.cpp; sourceTree = "<group>"; };
 		4576B4188F4A9964F438AEFD /* src/link.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = src/link.h; sourceTree = "<group>"; };
 		6656DF28AF5D20F50CBCEB32 /* link.exe */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = link.exe; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -51,6 +53,7 @@
 				9692EF8726C77664D57958E1 /* src/image.cpp */,
 				88409138A0854A37F7B4B8D1 /* src/layout.cpp */,
 				204477B5D2A8F31975F5396B /* src/main.cpp */,
+				ADDCD7FE32B2025366A24A1B /* src/pdb.cpp */,
 				4576B4188F4A9964F438AEFD /* src/link.h */,
 			);
 			name = Sources;
@@ -138,6 +141,7 @@
 				017F01FEC246759EE119EE36 /* src/image.cpp in Sources */,
 				54C2BEC26033E6A1047F64F2 /* src/layout.cpp in Sources */,
 				53B66FF881CC49D90954D3B9 /* src/main.cpp in Sources */,
+				B7B951C4F2F6C26375E2DF3B /* src/pdb.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

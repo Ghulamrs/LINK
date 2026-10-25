@@ -107,12 +107,14 @@ RVA 0. This linker takes the default. What link.exe reads the `$fo$` spelling as
 These have no probe, so there is nothing to be faithful to yet. Each is a refusal, not a
 silent wrong answer: the linker says so and stops.
 
-  * A `.pdb`. `/DEBUG` is accepted and says on stderr that it does nothing: `.debug$S` and
-    `.debug$T` are read and left behind, and no CodeView entry is written.
+  * A `.pdb` byte for byte as link.exe's. `/DEBUG` writes one from the objects' `.debug$S` and
+    `.debug$T` (src/pdb.cpp, ported from GRIDE's LINK on 2026-10-25), with a CodeView entry in
+    the debug directory; DbgHelp loads it, maps lines across translation units and walks the
+    stack (cxx3's examples, -g, 2026-10-25). It has no probe against link.exe's own PDB.
   * Exports: no `.edata`, no `/DLL`, no export directory.
-  * Delay-loaded imports, TLS directory, resources. `.tls$` is folded into `.data` where
-    link.exe makes a `.tls` section and a TLS directory; nothing on the bed or in the corpus
-    uses thread storage, so the fold is untested rather than known to be right.
+  * Delay-loaded imports, resources. `.tls$` is folded into `.data` where link.exe makes a
+    `.tls` section; the TLS directory is written from the CRT's `_tls_used` and a SECREL into
+    the template is measured from its start (1.1), which cxx3's thread_local cases run on.
   * `/MERGE`, `/SECTION`, `/ALIGN` beyond the defaults, `/STUB`, `/ORDER`.
   * Short import members whose name type is not `IMPORT_NAME` - an ordinal-only import, or one
     whose imported name differs from its symbol name.

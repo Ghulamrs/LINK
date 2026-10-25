@@ -19,6 +19,7 @@ are; what is shared is the design, not a library.
     src/layout.cpp      resolution, placement, addresses, relocation
     src/image.cpp       the PE32+ file, and the three records the linker writes itself
     src/main.cpp        the command line, in link.exe's spelling
+    src/pdb.cpp         /debug: the PDB from the objects' CodeView (ported from GRIDE's LINK, 2026-10-25)
     tests/ref/          the objects, the archive and the images link.exe made: the bed's input
     tests/run.sh        links every probe again and compares the image byte for byte
     tests/bad.sh        what the linker says when it will not make an image at all
