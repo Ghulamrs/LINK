@@ -114,8 +114,10 @@ struct Module {
     std::vector<Symbol>  syms;
     u32  compid;
     bool from_archive;
-    int  lib;                    /* the input the member came from, in search order; -1 for an object */
-    Module() : compid(0), from_archive(false), lib(-1) {}
+    int  lib;                    /* the input the member came from, in search order; -1 for an object;
+                                    for a member of an import library, the first input to give its DLL */
+    int  dll;                    /* a member of an import library: its DLL, numbered as they were first taken; else -1 */
+    Module() : compid(0), from_archive(false), lib(-1), dll(-1) {}
 };
 
 struct OutSection {
@@ -154,13 +156,14 @@ struct Options {
     bool dynamicbase;
     u32  timestamp;                      /* /timestamp:hex, so the bed can pin it */
     bool have_timestamp;
-    int  subsystem;
+    int  subsystem;                      /* /subsystem:, 0 until said: then the objects' mains decide */
     u64  image_base;
     u32  section_align;
     u32  file_align;
     u64  stack_reserve, stack_commit;    /* /stack:reserve[,commit] */
     u64  heap_reserve, heap_commit;      /* /heap:reserve[,commit] */
-    bool debug;                          /* /debug: accepted, and said to be ignored */
+    bool debug;                          /* /debug: a PDB beside the image, and the image's CODEVIEW record naming it */
+    std::string pdb;                     /* /pdb:file - where the PDB goes; else the image's name with .pdb */
     bool verbose;
     Options();
 };
@@ -185,8 +188,14 @@ struct Link {
     u32 size_of_headers;
     u32 lfanew;
     std::string err;
+    /*  /debug: the PDB's path as the image's RSDS record names it (absolute), the GUID both carry -
+     *  a hash of the image, so the same link makes the same pair - and the image's section
+     *  headers, which the PDB keeps a copy of for a debugger to turn section:offset into an RVA. */
+    std::string pdb_path;
+    u8 pdb_guid[16];
+    std::vector<u8> section_headers;
 
-    Link() : entry_rva(0), size_of_image(0), size_of_headers(0), lfanew(0) {}
+    Link() : entry_rva(0), size_of_image(0), size_of_headers(0), lfanew(0) { for (int i = 0; i < 16; i++) pdb_guid[i] = 0; }
 
     bool run();
     bool read_inputs();
@@ -195,6 +204,8 @@ struct Link {
     bool fix_up();
     bool write_image();
     bool write_map();
+    bool write_pdb();                    /* pdb.cpp */
+    u32  rsds_size() const;              /* the CODEVIEW record's length: RSDS, GUID, age, path */
     /*  /OPT:ICF. Run after the references are settled and before anything is
      *  placed: a COMDAT whose bytes and whose relocation targets match another's
      *  is folded into it. Folding one pair can make a second pair identical -
@@ -235,6 +246,9 @@ struct Archive {
     bool load(const std::string &path, std::string &err);
     bool member(u32 off, const std::string &archname, Module &m, std::string &err) const;
 };
+
+/* librarian.cpp: link /LIB - an archive of objects, an import library from a .def, /LIST */
+int librarian(const std::vector<std::string> &args);
 
 /* utility shared by the readers and the writer */
 inline u16 rd16(const u8 *p) { return (u16)(p[0] | (p[1] << 8)); }

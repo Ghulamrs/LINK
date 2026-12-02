@@ -34,6 +34,16 @@ static bool is_switch(const std::string &a)
     return true;
 }
 
+/* a path made absolute against the current directory */
+static std::string full_path(const std::string &p)
+{
+#ifdef _WIN32
+    char buf[4096];
+    if (_fullpath(buf, p.c_str(), sizeof buf)) return buf;
+#endif
+    return p;
+}
+
 /* reserve[,commit], decimal or 0x-hex, as link.exe reads /stack: and /heap: */
 static void sizes(const std::string &v, u64 &reserve, u64 &commit)
 {
@@ -66,16 +76,64 @@ bool Link::run()
     if (!address())     return false;
     if (!fix_up())      return false;
     if (!write_image()) return false;
+    if (!write_pdb())   return false;
     return write_map();
 }
+
+/*  @file: the file's words in place of the argument, as link.exe reads a response file - split on
+ *  white space, a "quoted" word kept whole. What lets a library of a few hundred objects be
+ *  named on a command line Windows caps at 32,767 characters. */
+static bool expand(const char *a, std::vector<std::string> &out)
+{
+    if (a[0] != '@') { out.push_back(a); return true; }
+    FILE *f = fopen(a + 1, "rb");
+    if (!f) { fprintf(stderr, "link: cannot open the response file %s\n", a + 1); return false; }
+    std::string text;
+    char buf[4096];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, n);
+    fclose(f);
+    size_t i = 0;
+    while (i < text.size()) {
+        while (i < text.size() && (text[i] == ' ' || text[i] == '\t' || text[i] == '\r' || text[i] == '\n')) i++;
+        if (i >= text.size()) break;
+        std::string w;
+        bool quoted = false;
+        while (i < text.size() && (quoted || (text[i] != ' ' && text[i] != '\t' && text[i] != '\r' && text[i] != '\n'))) {
+            if (text[i] == '"') quoted = !quoted;
+            else w += text[i];
+            i++;
+        }
+        out.push_back(w);
+    }
+    return true;
+}
+
+/* 1.0 is the first number this linker has had (2026-11-12). It came into GRIDE on 2026-10-16 with no number and
+   no --version, taking link.exe's switches; its own tree and its own history, so its own number from here. */
+#define LINK_VERSION "1.0"
 
 int main(int argc, char **argv)
 {
     Link lk;
     std::string v;
 
-    for (int i = 1; i < argc; i++) {
-        std::string a = argv[i];
+    std::vector<std::string> args;
+    for (int i = 1; i < argc; i++)
+        if (!expand(argv[i], args)) return 2;
+    /* --version, in the shape every program of the toolchain answers in: its name, its number and what it is, then
+       the copyright on a line of its own. Two dashes only: /version: is Microsoft's switch for the image's version. */
+    if (args.size() == 1 && args[0] == "--version") {
+        printf("link " LINK_VERSION " - x64 linker and librarian\n"
+               "\xc2\xa9" "2026 G. R. Akhtar\n");
+        return 0;
+    }
+    /* /LIB first: the librarian (librarian.cpp), as link.exe /LIB is lib.exe */
+    if (!args.empty() && (args[0] == "/lib" || args[0] == "/LIB" || args[0] == "/Lib" || args[0] == "-lib" || args[0] == "-LIB"))
+        return librarian(std::vector<std::string>(args.begin() + 1, args.end()));
+
+    for (size_t i = 0; i < args.size(); i++) {
+        std::string a = args[i];
         if (!is_switch(a)) { lk.opt.inputs.push_back(a); continue; }
         if (eat(a, "out:", v))        { lk.opt.out = v; continue; }
         if (eat(a, "entry:", v))      { lk.opt.entry = v; continue; }
@@ -94,7 +152,10 @@ int main(int argc, char **argv)
         if (eat(a, "libpath:", v))    { lk.opt.libpath.push_back(v); continue; }
         if (eat(a, "defaultlib:", v)) { lk.opt.defaultlibs.push_back(v); continue; }
         if (eat(a, "nodefaultlib:", v)) { lk.opt.nodefaultlibs.push_back(v); continue; }
-        if (eat(a, "debug", v))       { lk.opt.debug = true; continue; }
+        /* /debug, /debug:full and the rest write a PDB; /debug:none does not */
+        if (eat(a, "debugtype:", v))  continue;
+        if (eat(a, "debug", v))       { lk.opt.debug = v != ":none" && v != ":NONE"; continue; }
+        if (eat(a, "pdb:", v))        { lk.opt.pdb = v; continue; }
         if (eat(a, "include:", v))    { lk.opt.includes.push_back(v); continue; }
         if (eat(a, "opt:", v))        {
             /* /opt:ref,icf and the rest: ref and noref decide something, the others are accepted */
@@ -124,16 +185,17 @@ int main(int argc, char **argv)
         if (eat(a, "nologo", v) || eat(a, "incremental", v) ||
             eat(a, "machine:", v) || eat(a, "ignore:", v) ||
             eat(a, "release", v) || eat(a, "manifest", v) || eat(a, "nxcompat", v) ||
-            eat(a, "largeaddressaware", v) || eat(a, "errorreport:", v) || eat(a, "pdb:", v) ||
+            eat(a, "largeaddressaware", v) || eat(a, "errorreport:", v) || eat(a, "pdbaltpath:", v) ||
             eat(a, "tlbid:", v) || eat(a, "brepro", v)) continue;
-        fprintf(stderr, "link: unknown switch %s\n", argv[i]);
+        fprintf(stderr, "link: unknown switch %s\n", a.c_str());
         return 2;
     }
 
     if (lk.opt.inputs.empty()) {
         fprintf(stderr,
             "usage: link /out:image.exe [/entry:sym] [/nodefaultlib] [/fixed]\n"
-            "            [/subsystem:console|windows] [/timestamp:hex] object... library...\n");
+            "            [/subsystem:console|windows] [/timestamp:hex] object... library...\n"
+            "       link /LIB /OUT:library.lib object...   (a library: see link /LIB)\n");
         return 2;
     }
     if (lk.opt.out.empty()) {
@@ -144,8 +206,16 @@ int main(int argc, char **argv)
     if (!lk.opt.have_timestamp) lk.opt.timestamp = (u32)time(0);
     lib_env(lk.opt);                       /* after /libpath:, which is searched first */
     if (lk.opt.debug) {
-        fprintf(stderr, "link: /debug is accepted and does nothing yet - no .pdb is written, and the "
-                        ".debug$S sections are left behind\n");
+        /*  The PDB beside the image unless /pdb: says where, named in the image by its full
+         *  path, which is where a debugger looks first. */
+        std::string p = lk.opt.pdb;
+        if (p.empty()) {
+            p = lk.opt.out;
+            size_t d = p.rfind('.'), sl = p.find_last_of("/\\");
+            if (d != std::string::npos && (sl == std::string::npos || d > sl)) p = p.substr(0, d);
+            p += ".pdb";
+        }
+        lk.pdb_path = full_path(p);
         if (!lk.opt.optref_said) lk.opt.optref = false;     /* link.exe: /debug implies /opt:noref */
         if (!lk.opt.opticf_said) lk.opt.opticf = false;     /* and /opt:noicf, so a debugger sees each function once */
     }
