@@ -207,7 +207,7 @@ bool Link::write_image()
      *  the security cookie and CFG checks do not (the review's L15). */
     {
         std::map<std::string, std::pair<int, int> >::const_iterator it = resolved.find("_load_config_used");
-        u64 lc;
+        u64 lc = 0;   /* set by sym_rva; 0 keeps a Debug build's C4701 (/WX) quiet */
         if (it != resolved.end() && sym_rva(it->second.first, it->second.second, lc)) {
             const Symbol &s = mods[it->second.first].syms[it->second.second];
             const Contrib &c = mods[it->second.first].secs[s.section - 1];
@@ -222,7 +222,7 @@ bool Link::write_image()
      *  with 0xC0000005 (cpp11's static-local cases, 2026-10-08). */
     {
         std::map<std::string, std::pair<int, int> >::const_iterator it = resolved.find("_tls_used");
-        u64 tls;
+        u64 tls = 0;  /* as lc */
         if (it != resolved.end() && sym_rva(it->second.first, it->second.second, tls)) {
             wr32(d + 9 * 8, (u32)tls); wr32(d + 9 * 8 + 4, 0x28);
         }

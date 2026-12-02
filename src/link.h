@@ -114,8 +114,10 @@ struct Module {
     std::vector<Symbol>  syms;
     u32  compid;
     bool from_archive;
-    int  lib;                    /* the input the member came from, in search order; -1 for an object */
-    Module() : compid(0), from_archive(false), lib(-1) {}
+    int  lib;                    /* the input the member came from, in search order; -1 for an object;
+                                    for a member of an import library, the first input to give its DLL */
+    int  dll;                    /* a member of an import library: its DLL, numbered as they were first taken; else -1 */
+    Module() : compid(0), from_archive(false), lib(-1), dll(-1) {}
 };
 
 struct OutSection {
@@ -154,7 +156,7 @@ struct Options {
     bool dynamicbase;
     u32  timestamp;                      /* /timestamp:hex, so the bed can pin it */
     bool have_timestamp;
-    int  subsystem;
+    int  subsystem;                      /* /subsystem:, 0 until said: then the objects' mains decide */
     u64  image_base;
     u32  section_align;
     u32  file_align;
@@ -244,6 +246,9 @@ struct Archive {
     bool load(const std::string &path, std::string &err);
     bool member(u32 off, const std::string &archname, Module &m, std::string &err) const;
 };
+
+/* librarian.cpp: link /LIB - an archive of objects, an import library from a .def, /LIST */
+int librarian(const std::vector<std::string> &args);
 
 /* utility shared by the readers and the writer */
 inline u16 rd16(const u8 *p) { return (u16)(p[0] | (p[1] << 8)); }

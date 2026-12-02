@@ -1,0 +1,15 @@
+©2026 G. R. Akhtar - link, an x86-64 PE/COFF linker
+Release seal, version 1.2, sealed 03-12-2026
+Written by tools/seal; check it with `tools/seal check`.
+CRC32  size  file - 8 files, seal AA038F39
+------------------------------------------------------------------
+0DBA49C6      8974  src/archive.cpp
+ADEF961E      8456  src/coff.cpp
+6485A208     18603  src/image.cpp
+D9FA9261     68725  src/layout.cpp
+115647A0     24361  src/librarian.cpp
+79A33778     13275  src/link.h
+A5CA6EFF     11125  src/main.cpp
+8B438D19     49579  src/pdb.cpp
+------------------------------------------------------------------
+Sealed on 03-12-2026
